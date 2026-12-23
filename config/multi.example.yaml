@@ -1,0 +1,30 @@
+# 离线检查示例。与 default.yaml 合并后使用，未启用适配器。
+# 在插件目录执行 node scripts/doctor.js --config config/multi.example.yaml --account 10002
+# 实际部署前换成自己的机器人 QQ、地址和令牌环境变量，再设置 enabled: true。
+enabled: false
+defaultAccount: 10001
+# 示例选择单账号回复，未绑定的群优先响应 @，否则交给默认账号。
+groupMode: single
+accounts:
+  - selfId: 10001
+    name: 主号
+    enabled: true
+    mode: forward-ws
+    url: ws://127.0.0.1:3001
+    tokenEnv: LLBOT_MAIN
+  - selfId: 10002
+    name: 副号
+    bindGroups: [1234]
+    blockUsers: []
+    enabled: true
+    mode: forward-ws
+    url: ws://127.0.0.1:3003
+    tokenEnv: LLBOT_SECOND
+  - selfId: 10003
+    name: 备用
+    enabled: false
+    mode: reverse-ws
+    host: 127.0.0.1
+    port: 3002
+    path: /onebot/v11/ws
+    tokenEnv: LLBOT_STANDBY

@@ -1,0 +1,70 @@
+# 复制为 config.yaml 后修改；首次加载会自动复制。
+enabled: false
+# accounts 非空时，各行独立连接。defaultAccount 必须指向已启用的 selfId。
+# 旧版单账号仍可直接使用下方 connection 和 account。
+defaultAccount: null
+accounts: []
+# 多账号群路由 independent 各自接收，single 优先第一个被 @ 的账号，否则使用默认账号。
+# 每行可设置 bindGroups / allowGroups / blockGroups / blockUsers 号码列表。
+groupMode: independent
+#  - { selfId: 10001, name: 主号, enabled: true, mode: forward-ws, url: 'ws://127.0.0.1:3001', tokenEnv: LLBOT_MAIN }
+#  - { selfId: 10002, name: 副号, enabled: true, mode: reverse-ws, host: 127.0.0.1, port: 3002, path: /onebot/v11/ws, tokenEnv: LLBOT_SECOND }
+connection:
+  mode: forward-ws
+  # 使用收发一体的根路径，不要填 WebUI 的 3080 端口或 /event。
+  url: ws://127.0.0.1:3001
+  # 改用 reverse-ws 时由本插件监听，LLBot 填 ws://127.0.0.1:3002/onebot/v11/ws
+  # 反向模式要设置 token 或 tokenEnv，以及 account.expectedSelfId。
+  reverse:
+    host: 127.0.0.1
+    port: 3002
+    path: /onebot/v11/ws
+  token: ""
+  # 非空时优先读取环境变量；也可直接填写上面的 token。
+  tokenEnv: LLBOT_ACCESS_TOKEN
+  apiTimeoutMs: 30000
+  heartbeatTimeoutMs: 90000
+  maxPayloadBytes: 16777216
+  reconnect:
+    # 关闭后断线不再自动重连。
+    enable: true
+    # 最大重连次数，超过后停止并在日志提示；0 表示不限次数。
+    maxAttempts: 10
+    initialDelayMs: 1000
+    maxDelayMs: 30000
+account:
+  # 建议填写预期的机器人 QQ 号，防止误连其他账号。
+  expectedSelfId: null
+compatibility:
+  # 默认不查询网页会话。仅在受信环境为确需此功能的插件设置 icqq 域名列表。
+  webSessionDomains: []
+  defaultBot: true
+  allowSelfTrigger: false
+  # 仅解析入站 CQ 字符串，出站字符串保持纯文本。
+  parseCQ: false
+  # node 将引用的消息作为首个转发节点，reject 显式拒绝。
+  forwardQuote: reject
+  # reject 拒绝嵌套，flatten 按顺序展开节点，nodes 发送嵌套 node 段（实验性）
+  nestedForward: reject
+media:
+  # disabled: 本地小文件读为 Base64；shared: 允许传共享文件 URI。
+  localFiles: disabled
+  # 仅处理本地二进制音视频，需在 PATH 中提供 ffmpeg。
+  transcode: false
+  inlineLimitBytes: 5242880
+  pathMappings: []
+  # - from: /yunzai/temp
+  #   to: /llbot/shared
+events:
+  # 开启前核对宿主和第三方插件的自动加好友、自动进群、自动退群设置。
+  notices: false
+  requests: false
+  maxQueue: 500
+  maxAgeMs: 30000
+  concurrency: 4
+cache:
+  refreshSeconds: 0
+  memberTtlMs: 300000
+  messageLimit: 2000
+logging:
+  debug: false

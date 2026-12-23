@@ -1,0 +1,11 @@
+{
+  "name": "llbot-adapter",
+  "version": "1.0.0-RC.4",
+  "private": true,
+  "description": "OneBot 11 bridge from LLBot to Miao-Yunzai",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": ">=18.17" },
+  "scripts": { "test": "node --test", "check": "node scripts/check.js", "doctor": "node scripts/doctor.js" },
+  "dependencies": { "ws": "^8.18.0", "yaml": "^2.7.0" }
+}
