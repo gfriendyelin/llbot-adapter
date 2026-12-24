@@ -92,7 +92,7 @@ pnpm run doctor --connect
 
 参考 [多账号配置样例](config/multi.example.yaml)。在 `accounts` 中填入所有要连接的账号，每行使用唯一的 `selfId`，`defaultAccount` 指向其中一个已启用账号。处理消息时以收到事件的账号回复，定时任务通过全局 `Bot` 发送时使用默认账号。想为某个群指定回复账号，可以在对应账号设置 `bindGroups`。更多路由和过滤规则见[进阶指南](docs/guide.md#同群回复和账号过滤)。
 
-已安装[锅巴插件](https://github.com/guoba-yunzai/guoba-plugin)时，可在 **LLBot 适配器**面板编辑连接和路由。正向与反向连接分两个列表。插件已加载且运行环境就绪时，保存会尝试应用配置。手动改 YAML 后可用 `#llbot重载`，也可重启云崽。
+已安装[锅巴插件](https://github.com/guoba-yunzai/guoba-plugin)时，可在 **LLBot 适配器**面板配置连接、默认账号和自动重连。正向与反向连接分两个列表，群过滤等进阶设置在 `config/config.yaml` 中修改。插件已加载且运行环境就绪时，保存会尝试应用配置。手动改 YAML 后可用 `#llbot重载`，也可重启云崽。
 
 | 主人指令 | 用途 |
 | --- | --- |

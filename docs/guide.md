@@ -43,15 +43,15 @@ accounts:
 
 ## 锅巴配置
 
-在已安装[锅巴插件](https://github.com/guoba-yunzai/guoba-plugin)的云崽中，进入 **LLBot 适配器**。面板分为连接、重连、路由、事件、杂项五组。
+在已安装[锅巴插件](https://github.com/guoba-yunzai/guoba-plugin)的云崽中，进入 **LLBot 适配器**。面板可以启用适配器、编辑连接、选择默认账号和切换自动重连。
 
-**正向 WS 连接** 和 **反向 WS 连接** 是两个独立列表，各自只出现自己需要的字段：正向行填地址（`url`），反向行填监听 IP、端口和路径（`host` / `port` / `path`）。把账号加到哪个列表就按哪种方式连接，两者可以同时存在。每个账号可单独设置令牌、令牌环境变量名和群过滤，再把 **默认账号** 填为已启用的机器人 QQ。正常运行时保存即生效，未加载适配器时请重启云崽。
+**正向 WS 连接**和**反向 WS 连接**分别通过两个列表配置，可以同时使用。正向填地址，反向填监听 IP、端口和路径。每个账号可单独设置令牌或令牌环境变量名。把**默认账号**填为已启用的机器人 QQ。保存连接时若留空，选用第一个启用的账号。正常运行时保存即生效，未加载适配器时请重启云崽。
 
 账号列表为空时，面板会把 YAML 顶层的单账号 `connection` 和 `account.expectedSelfId` 合成成一行显示，保存后写入 `accounts`，顶层连接保持原样不被清空。首次从单账号迁移时默认账号自动落到第一个启用账号。
 
 **连接令牌** 是明文输入框，直接显示和编辑 `config.yaml` 中的值，清空即删除。环境变量 `tokenEnv` 存在时仍然优先于令牌。只有可信管理员应有配置权限。保存前会校验配置，失败时保留原文件。
 
-接口超时、心跳超时、WS 包上限、重连上限、事件队列、缓存大小和内联上限不在面板中暴露，请在 `config.yaml` 里手工调整；面板保存时不会改动这些值。
+群过滤、同群路由、消息兼容选项、重连次数、队列和缓存等设置请在 `config.yaml` 中修改。用面板编辑已有账号的连接时，会保留该账号的群过滤规则。
 
 本机测试台使用相同的配置读写和校验代码，连接由测试台分配，保存后在模拟环境立即应用。尚未在完整锅巴后台验证页面渲染和登录权限。
 
@@ -86,7 +86,7 @@ const profile = await bot.llbot.actions.get_stranger_info({user_id: e.user_id})
 
 | 插件调用 | 当前行为 |
 |---|---|
-| `Bot.getFriendList()`、`Bot.getGroupList()` | 同步返回当前账号的 fl、gl 两个 Map。需要重新获取时调用并等待 reloadFriendList 或 reloadGroupList |
+| `Bot.getFriendList()`、`Bot.getGroupList()` | 同步返回当前账号的好友和群缓存。使用 `await Bot.getGroupList(true)` 重新获取群列表，返回刷新后的 Map |
 | `group.muteMember(uid)` | 默认 600 秒。直接调用 member.mute() 和 Bot.setGroupBan(gid,uid) 仍为 1800 秒。0 解除，成功时 Promise 解析为 undefined |
 | `group.getFileUrl(fid)`、`group.fs.mv(fid,pid)` | 前者返回字符串，后者移动文件。mv、rename 和 rm 成功时返回 void。原有 move 仍可使用 |
 | `pickGroup`、`pickMember`、`pickFriend` | 可传 strict，严格模式在当前账号的缓存中检查身份。新增 uid、gid、member.group、title、mute_left、asFriend、asMember、getSimpleInfo |
@@ -154,7 +154,7 @@ accounts:
 | `initialDelayMs` | `1000` | 首次重连等待，之后按指数退避递增 |
 | `maxDelayMs` | `30000` | 退避上限 |
 
-次数用尽后适配器进入 `failed` 状态并暂停事件队列，日志会提示检查 LLBot。此时执行 `#llbot重连` 会清零计数重新连接。前三项可在锅巴面板的「重连」分组中调整，`maxDelayMs` 需要编辑 YAML。
+次数用尽后适配器进入 `failed` 状态并暂停事件队列，日志会提示检查 LLBot。此时执行 `#llbot重连` 会清零计数重新连接。锅巴可以切换自动重连，次数和等待时间通过 YAML 调整。
 
 ### 消息和扩展方法
 

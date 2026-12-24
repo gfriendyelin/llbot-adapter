@@ -309,14 +309,16 @@ test('API reports count failures without exposing messages, credentials or param
   assert.doesNotMatch(JSON.stringify(m),/sensitive|token|invalid action/)
 })
 
-test('two accounts process bursts with overlapping message IDs in order, once per conversation',async t=>{
+test('two accounts receive bursts in order and reply once per event despite overlapping message IDs',async t=>{
   const count=64
   const seen=new Map([[7777,[]],[8888,[]]])
+  const replies=new Map([[7777,0],[8888,0]])
   const {runtime,root}=await runtimeFixture(t,async e=>{
+    seen.get(e.self_id).push(e.message_id)
     await new Promise(resolve=>setImmediate(resolve))
     if(root.uin!==e.self_id) throw Error('cross-account routing')
-    seen.get(e.self_id).push(e.message_id)
     await e.reply('ack')
+    replies.set(e.self_id,replies.get(e.self_id)+1)
   })
   root.on('message',e=>runtime.options.loader.deal(e))
   for(let i=1;i<=count;i++) for(const self_id of seen.keys()) {
@@ -327,6 +329,7 @@ test('two accounts process bursts with overlapping message IDs in order, once pe
   }
   for(const adapter of runtime.sessions()) {
     await adapter.queue.idle()
+    await until(()=>replies.get(adapter.bot.uin)===count)
     assert.equal(adapter.status().metrics.sent,count)
     assert.equal(adapter.status().pending,0)
     assert.deepEqual(seen.get(adapter.bot.uin),Array.from({length:count},(_,i)=>i+1))

@@ -10,7 +10,7 @@ const groupMessage = {
   message: [{ type: 'text', data: { text: '#ping' } }]
 }
 
-async function setup(t, { hostReady, expectedSelfId = 123 } = {}) {
+async function setup(t, { hostReady, expectedSelfId = 123, deal } = {}) {
   const logins = []
   const srv = await server(t, ({ action }, respond) => {
     if (action === 'get_login_info') { logins.push(user_id => respond({ user_id })); return }
@@ -25,6 +25,7 @@ async function setup(t, { hostReady, expectedSelfId = 123 } = {}) {
   const root = new EventEmitter()
   const loader = { async deal(e) {
     events.push(e)
+    if (deal) return deal(e)
     const result = await e.reply('pong', true)
     await e.group.recallMsg(result.message_id)
   } }
@@ -52,7 +53,7 @@ test('WS → host waits for loading, filters echoes and duplicates, quotes and r
   assert.equal(adapter.status().queued, 1)
   assert.equal(events.length, 0)
   ready(true)
-  await until(() => packets.some(p => p.action === 'delete_msg'))
+  await until(() => packets.some(p => p.action === 'delete_msg') && adapter.status().pending === 0)
   await adapter.queue.idle()
   assert.equal(events.length, 1)
   assert.equal(events[0].bot, root[123])
@@ -61,6 +62,33 @@ test('WS → host waits for loading, filters echoes and duplicates, quotes and r
   ])
   assert.deepEqual(packets.at(-1).params, { message_id: -9876 })
   assert.equal(adapter.status().pending, 0)
+})
+
+test('a second command in the same group can reply while the first plugin task is still running', async t => {
+  let finishFirst
+  const firstPending = new Promise(resolve => { finishFirst = resolve })
+  t.after(finishFirst)
+  const finished = []
+  const { adapter, socket, events, logins, packets } = await setup(t, {
+    async deal(e) {
+      if (e.message_id === -89) await firstPending
+      await e.reply(String(e.message_id))
+      finished.push(e.message_id)
+    }
+  })
+  logins[0](123)
+  await until(() => adapter.state === 'ready')
+  socket().send(JSON.stringify(groupMessage))
+  await until(() => events.length === 1)
+  socket().send(JSON.stringify({ ...groupMessage, message_id: -90 }))
+  await until(() => finished.length === 1)
+  assert.deepEqual(events.map(e => e.message_id), [-89, -90])
+  assert.deepEqual(finished, [-90])
+  assert.equal(adapter.status().queued, 0)
+  finishFirst()
+  await until(() => finished.length === 2)
+  assert.deepEqual(finished, [-90, -89])
+  assert.deepEqual(packets.filter(p => p.action === 'send_group_msg').map(p => p.params.group_id), [678, 678])
 })
 
 test('online, heartbeat offline, kickoff and recovery each emit the matching system event once', async t => {

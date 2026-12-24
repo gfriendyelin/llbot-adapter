@@ -173,6 +173,23 @@ test('concurrent partial Guoba writes preserve both updates', async t => {
   assert.equal(after.events.requests, true)
 })
 
+test('saving only visible Guoba fields keeps group filters and selects the first enabled account when default is blank', async t => {
+  const f = await fixture(t, { defaultAccount: 7777, accounts: [
+    { ...forward(7777), bindGroups: [3456], allowGroups: [3456, 6789], blockUsers: [4567] },
+    { ...forward(8888), blockGroups: [5678] }
+  ] })
+  assert.deepEqual(await f.save({
+    defaultAccount: null,
+    forwardBots: [row(forward(8888)), { ...row(forward(7777)), url: 'ws://127.0.0.1:9001' }]
+  }), { ok: true })
+  const after = await f.load()
+  assert.equal(after.defaultAccount, 8888)
+  assert.deepEqual(after.accounts[0].blockGroups, [5678])
+  assert.deepEqual(after.accounts[1].bindGroups, [3456])
+  assert.deepEqual(after.accounts[1].allowGroups, [3456, 6789])
+  assert.deepEqual(after.accounts[1].blockUsers, [4567])
+})
+
 async function peers(t, login = 7777) {
   const make = id => server(t, ({ action }, respond) => respond(({
     get_login_info: { user_id: id }, get_status: { online: true }, get_version_info: {},

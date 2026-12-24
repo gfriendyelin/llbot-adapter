@@ -173,11 +173,15 @@ test('icqq sign returns a result object after successful response',async()=>{
   assert.deepEqual(await g.sign(),{result:0})
   assert.deepEqual(await bot.sendGroupSign(22),{result:0})
 })
-test('icqq contact lists are synchronous Maps without network side effects',()=>{
-  const {bot,calls}=setup()
+test('icqq contact lists stay cached by default and refresh groups when requested',async()=>{
+  const {bot,calls}=setup({get_group_list:[{group_id:'22',group_name:'group'}]})
   assert.equal(bot.getFriendList(),bot.fl)
   assert.equal(bot.getGroupList(),bot.gl)
   assert.equal(calls.length,0)
+  const refreshed=await bot.getGroupList(true)
+  assert.equal(refreshed,bot.gl)
+  assert.deepEqual(calls,[['get_group_list',{no_cache:true}]])
+  assert.equal(bot.gl.get(22).group_name,'group')
 })
 test('icqq group file mv, rename and rm resolve void and recheck real file ids',async()=>{
   const {bot,g,calls}=setup({get_group_root_files:{folders:[],files:[{file_id:'001',file_name:'a',busid:1}]}})

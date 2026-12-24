@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { setTimeout as delay } from 'node:timers/promises'
 import { MiaoBridge, loaderBarrier } from '../lib/host/miao.js'
 import { EventQueue } from '../lib/events/queue.js'
 import { LLBot } from '../lib/compat/bot.js'
@@ -88,22 +87,34 @@ test('a later change to the global Bot survives bridge cleanup', () => {
   assert.equal(globals.Bot, replacement)
 })
 
-test('bridge routes each event name once and awaits original host async processing', async () => {
+test('bridge emits each event name once and starts only one host task without waiting for it', async t => {
   const root = new EventEmitter()
   root.uin = 88888
   root.isOnline = () => false
   const original = Object.getOwnPropertyDescriptor(root, 'uin')
-  let processed = 0
-  const loader = { async deal(event) { Object.defineProperty(event, 'bot', { value: root[event.self_id] }); await delay(5); processed++ } }
+  let finish
+  const pending = new Promise(resolve => { finish = resolve })
+  let started = 0, processed = 0
+  const loader = { async deal() { started++; await pending; processed++ } }
   const originalDeal = loader.deal
   root.on('message', event => { loader.deal(event) })
+  root.on('message.group', event => { loader.deal(event) })
   const observed = []
   for (const name of ['message', 'message.group', 'message.group.normal']) root.on(name, () => observed.push(name))
   const bot = new LLBot({ connected: true }, { logger: quiet }); bot.uin = 123
   const bridge = new MiaoBridge(root, loader, { logger: quiet })
+  t.after(() => { finish(); bridge.stop() })
   bridge.attach(bot)
   assert.equal(root.pickGroup(22), bot.pickGroup(22))
-  await bridge.dispatch({ post_type: 'message', message_type: 'group', sub_type: 'normal', self_id: 123 })
+  let dispatched = false
+  const dispatch = bridge.dispatch({ post_type: 'message', message_type: 'group', sub_type: 'normal', self_id: 123 })
+    .then(() => { dispatched = true })
+  await until(() => dispatched)
+  await dispatch
+  assert.equal(started, 1)
+  assert.equal(processed, 0)
+  finish()
+  await until(() => processed === 1)
   assert.equal(processed, 1)
   assert.deepEqual(observed.sort(), ['message', 'message.group', 'message.group.normal'].sort())
   bridge.stop()
@@ -123,7 +134,7 @@ test('bridge detects an online default Bot conflict and leaves original Bot unto
   bridge.stop()
 })
 
-test('awaitContext releases the conversation after registration and retains the original promise', async () => {
+test('the host handles context replies through its original awaitContext', async () => {
   let finish
   class Plugin {
     awaitContext() { return new Promise(resolve => { finish = resolve }) }
@@ -145,6 +156,7 @@ test('awaitContext releases the conversation after registration and retains the 
   await bridge.dispatch({ post_type: 'message', first: true })
   assert.equal(seen.length, 0)
   await bridge.dispatch({ post_type: 'message' })
+  await until(() => seen.length === 1)
   assert.deepEqual(seen, ['reply'])
   bridge.stop()
   assert.equal(Plugin.prototype.awaitContext, original)
