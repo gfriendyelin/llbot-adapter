@@ -16,7 +16,7 @@ test('defaults validate; env token has precedence without mutation', () => {
   assert.equal(input.connection.token, 'local')
 })
 
-test('v0.1 forward settings gain safe v0.2 defaults without rewriting the user file', async t => {
+test('legacy settings inherit notice defaults without rewriting the user file', async t => {
   const path = await fs.mkdtemp(join(tmpdir(), 'llbot-upgrade-'))
   t.after(() => fs.rm(path, {recursive:true,force:true}))
   await fs.copyFile(new URL('../config/default.yaml', import.meta.url),join(path,'default.yaml'))
@@ -27,7 +27,7 @@ test('v0.1 forward settings gain safe v0.2 defaults without rewriting the user f
   assert.equal(config.connection.url,'ws://127.0.0.1:3939')
   assert.equal(config.connection.reverse.port,3002)
   assert.equal(config.compatibility.nestedForward,'reject')
-  assert.deepEqual([config.events.maxQueue,config.events.notices,config.events.requests],[37,false,false])
+  assert.deepEqual([config.events.maxQueue,config.events.notices,config.events.requests],[37,true,false])
   assert.equal(await fs.readFile(join(path,'config.yaml'),'utf8'),old)
 })
 

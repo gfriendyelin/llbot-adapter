@@ -56,8 +56,9 @@ media:
   # - from: /yunzai/temp
   #   to: /llbot/shared
 events:
-  # 开启前核对宿主和第三方插件的自动加好友、自动进群、自动退群设置。
-  notices: false
+  # 默认转交进退群、撤回、戳一戳等通知。请核对其他插件的自动退群设置。
+  notices: true
+  # 好友申请、群申请和邀请单独控制，开启前请核对自动审批设置。
   requests: false
   maxQueue: 500
   maxAgeMs: 30000

@@ -19,9 +19,9 @@ function setup(handler=()=>null){
   return {bot,calls,event,group:bot.pickGroup(22),member:bot.pickMember(22,44)}
 }
 
-test('reverse config requires credentials and valid exact listener, opt-ins are off by default',()=>{
+test('reverse config requires credentials; notices default on and requests stay opt-in',()=>{
   assert.equal(config.events.requests,false)
-  assert.equal(config.events.notices,false)
+  assert.equal(config.events.notices,true)
   const good=structuredClone(config)
   good.connection.mode='reverse-ws'
   good.connection.token='local'
@@ -61,7 +61,7 @@ test('poke not deduplicated by time, group/private recalls keep IDs and clear on
   const poke=event('notify',{sub_type:'poke',target_id:123})
   assert.equal(poke.operator_id,44);assert.equal(poke.target_id,123)
   assert.equal(socialKey(poke.raw_event,events),null)
-  assert.equal(socialKey(poke.raw_event,config.events),undefined)
+  assert.equal(socialKey(poke.raw_event,{notices:false}),undefined)
   assert.equal(event('notify',{sub_type:'poke',target_id:44,user_id:123}),null)
   assert.equal(event('notify',{sub_type:'poke',target_id:123,group_id:0}).notice_type,'friend')
   bot.rememberMessage({group_id:22,user_id:44,message_id:'m123'})
