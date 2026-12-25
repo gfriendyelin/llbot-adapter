@@ -10,13 +10,13 @@ const groupMessage = {
   message: [{ type: 'text', data: { text: '#ping' } }]
 }
 
-async function setup(t, { hostReady, expectedSelfId = 123, deal } = {}) {
+async function setup(t, { hostReady, expectedSelfId = 123, deal, online = true } = {}) {
   const logins = []
   const srv = await server(t, ({ action }, respond) => {
     if (action === 'get_login_info') { logins.push(user_id => respond({ user_id })); return }
     const actions = {
       get_version_info: { app_version: 'mock' }, get_friend_list: [], get_group_list: [{ group_id: 678 }],
-      get_status: { online: true }, send_group_msg: { message_id: -9876 }, delete_msg: null
+      get_status: { online }, send_group_msg: { message_id: -9876 }, delete_msg: null
     }
     assert.ok(Object.hasOwn(actions, action), action)
     respond(actions[action])
@@ -153,6 +153,16 @@ test('reconnect blocks both scheduled sends and raw calls until the account matc
   await until(() => adapter.state === 'stopped' && !root[123])
   assert.equal(root[456], undefined)
   assert.equal(packets.filter(p => ['send_group_msg', 'delete_msg'].includes(p.action)).length, 0)
+})
+
+test('single-account offline status blocks business calls without blocking diagnostics', async t => {
+  const { adapter, root, logins, packets } = await setup(t, { online: false })
+  logins[0](123)
+  await until(() => adapter.state === 'ready')
+  assert.equal(adapter.status().online, false)
+  await assert.rejects(root.sendGroupMsg(678, 'offline'), { code: 'ACCOUNT_OFFLINE' })
+  await root[123].llbot.call('get_status')
+  assert.equal(packets.filter(p => p.action === 'send_group_msg').length, 0)
 })
 
 test('same account reconnect keeps contacts, rejects stale media and accepts new sends', async t => {

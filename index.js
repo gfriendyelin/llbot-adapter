@@ -10,8 +10,7 @@ const folder=new URL('./config/',import.meta.url)
 export async function reloadConfig() {
   const runtime=globalThis[runtimeKey]
   if(!runtime) throw new Error('未初始化运行环境')
-  const {config}=await loadConfig(folder,process.env,{create:false})
-  return runtime.apply(config)
+  return runtime.reloadFromDisk(folder,process.env)
 }
 const log = loggerFor(globalThis.logger || console)
 

@@ -62,6 +62,10 @@ events:
   maxQueue: 500
   maxAgeMs: 30000
   concurrency: 4
+  # 宿主插件可并行执行，但限制在途任务总量，避免慢插件耗尽内存。
+  hostTaskLimit: 32
+  # 达到在途上限后暂存事件；超过后才拒绝低优先级新事件。
+  hostTaskQueueLimit: 500
 cache:
   refreshSeconds: 0
   memberTtlMs: 300000

@@ -222,6 +222,25 @@ test('failed persistence reverts the selected account, serial reload can subsequ
   assert.equal(root.uin,8888)
 })
 
+test('full-mode candidates stay silent before commit and failed persistence keeps the old route',async t=>{
+  const {runtime,root,first,base}=await runtimeFixture(t)
+  const single=validateConfig(merge(defaults,{enabled:true,defaultAccount:null,accounts:[],
+    connection:{url:first.url},account:{expectedSelfId:7777}}),{})
+  const system=[]
+  root.on('system.online',event=>system.push(event))
+  await assert.rejects(runtime.apply(single,async()=>{
+    assert.deepEqual(system,[])
+    throw Error('disk full')
+  }),/disk full/)
+  assert.equal(root.uin,7777)
+  assert.equal(runtime.current.config.accounts.length,2)
+  assert.deepEqual(system,[])
+  await runtime.apply(single)
+  assert.equal(root.uin,7777)
+  assert.deepEqual(runtime.current.config.accounts,[])
+  assert.equal(system.length,1)
+})
+
 test('single and multi hot transitions restore host on shutdown and clear refresh timers',async t=>{
   const {runtime,root,first}=await runtimeFixture(t)
   await runtime.apply(validateConfig(merge(defaults,{enabled:true,connection:{url:first.url},
